@@ -1,0 +1,126 @@
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KaelisPro — Рандомайзер</title>
+<style>
+:root{--bg:#0b1020;--panel:#141c32;--panel2:#1b2743;--text:#f4f7ff;--muted:#9eabc8;--accent:#7c5cff;--accent2:#20c6b7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--text);background:radial-gradient(circle at 15% 10%,#25205a 0,transparent 32%),radial-gradient(circle at 90% 80%,#123d50 0,transparent 28%),var(--bg);display:flex;justify-content:center;padding:32px 16px}
+main{width:min(920px,100%)}
+header{text-align:center;margin-bottom:26px}
+.logo{display:inline-flex;align-items:center;gap:9px;color:#c9c0ff;font-weight:800;letter-spacing:2px;font-size:13px}
+h1{font-size:clamp(32px,6vw,52px);margin:12px 0 8px;letter-spacing:-1.5px}
+header p{color:var(--muted);margin:0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:24px 0}
+.tab{border:1px solid #34415f;background:#111a2e;color:var(--muted);padding:11px 16px;border-radius:12px;cursor:pointer;font-weight:650}
+.tab.active{background:var(--accent);border-color:var(--accent);color:white}
+.panel{background:linear-gradient(145deg,rgba(26,37,64,.96),rgba(17,26,46,.96));border:1px solid #2c3b5d;border-radius:22px;padding:clamp(18px,4vw,32px);box-shadow:0 24px 70px #0005}
+.mode{display:none}.mode.active{display:block}
+h2{margin:0 0 8px;font-size:23px}
+.desc{color:var(--muted);margin:0 0 24px;line-height:1.5}
+label{display:block;color:#cbd5ed;font-size:14px;font-weight:650;margin:15px 0 8px}
+input,textarea{width:100%;border:1px solid #3a496b;border-radius:12px;background:#0d1528;color:white;padding:13px 14px;font:inherit;outline:none}
+input:focus,textarea:focus{border-color:#907cff;box-shadow:0 0 0 3px #7c5cff30}
+textarea{min-height:125px;resize:vertical;line-height:1.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+button.action{border:0;border-radius:13px;padding:14px 20px;background:linear-gradient(110deg,var(--accent),#a34cff);color:white;font-weight:800;font-size:15px;cursor:pointer;transition:.2s;box-shadow:0 8px 24px #7c5cff40}
+button.action:hover{transform:translateY(-2px);filter:brightness(1.1)}
+button.secondary{background:#263451;box-shadow:none}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.result{margin-top:22px;min-height:105px;border:1px dashed #53658d;border-radius:16px;background:#0c1427;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;flex-direction:column}
+.result small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1.5px}
+.result strong{font-size:clamp(28px,6vw,44px);margin-top:7px;overflow-wrap:anywhere}
+.history{margin-top:18px;color:var(--muted);font-size:13px;line-height:1.8}
+.pill{display:inline-block;background:#273656;border-radius:8px;padding:4px 8px;margin:3px;color:#dce5ff}
+footer{text-align:center;color:#71809f;font-size:12px;margin:22px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.tab{flex:1;padding:10px 8px;font-size:13px}.panel{border-radius:17px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">✦ KAELISPRO TOOLS</div>
+  <h1>Рандомайзер</h1>
+  <p>Случайный выбор — быстро, удобно и красиво.</p>
+</header>
+<nav class="tabs">
+  <button class="tab active" data-tab="numbers">🔢 Числа</button>
+  <button class="tab" data-tab="list">📋 Из списка</button>
+  <button class="tab" data-tab="yesno">🎯 Да / Нет</button>
+  <button class="tab" data-tab="dice">🎲 Кубик</button>
+</nav>
+<section class="panel">
+  <div class="mode active" id="numbers">
+    <h2>Случайное число</h2><p class="desc">Укажи диапазон, и рандомайзер выберет число.</p>
+    <div class="grid">
+      <div><label for="min">От</label><input id="min" type="number" value="1"></div>
+      <div><label for="max">До</label><input id="max" type="number" value="100"></div>
+    </div>
+    <div class="actions"><button class="action" onclick="randomNumber()">Сгенерировать число</button></div>
+  </div>
+  <div class="mode" id="list">
+    <h2>Случайный выбор из списка</h2><p class="desc">Вставь варианты — каждый с новой строки или через запятую.</p>
+    <label for="items">Твои варианты</label>
+    <textarea id="items" placeholder="Например:&#10;Пицца&#10;Суши&#10;Бургер&#10;Паста"></textarea>
+    <div class="actions"><button class="action" onclick="randomItem()">Выбрать вариант</button></div>
+  </div>
+  <div class="mode" id="yesno">
+    <h2>Да или нет?</h2><p class="desc">Задай вопрос про себя и получи случайный ответ.</p>
+    <div class="actions"><button class="action" onclick="yesNo()">Получить ответ</button></div>
+  </div>
+  <div class="mode" id="dice">
+    <h2>Игральный кубик</h2><p class="desc">Брось кубик с 6, 12 или 20 гранями.</p>
+    <label for="sides">Количество граней</label>
+    <select id="sides" style="width:100%;padding:13px;border-radius:12px;background:#0d1528;color:white;border:1px solid #3a496b;font:inherit">
+      <option value="6">6 граней</option><option value="12">12 граней</option><option value="20">20 граней</option>
+    </select>
+    <div class="actions"><button class="action" onclick="rollDice()">Бросить кубик</button></div>
+  </div>
+  <div class="result" aria-live="polite"><small id="resultLabel">Результат</small><strong id="result">Готов?</strong></div>
+  <div class="actions"><button class="action secondary" onclick="copyResult()">Копировать результат</button><button class="action secondary" onclick="clearResult()">Очистить</button></div>
+  <div class="history" id="history">История результатов появится здесь.</div>
+</section>
+<footer>KaelisPro Randomizer · Работает без интернета</footer>
+</main>
+<script>
+const resultEl=document.getElementById('result'), labelEl=document.getElementById('resultLabel');
+let history=[];
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));
+ document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('active',x.id===btn.dataset.tab));
+}));
+function show(value,label='Результат'){
+ resultEl.textContent=value;labelEl.textContent=label;
+ history.unshift(String(value));history=history.slice(0,8);
+ document.getElementById('history').innerHTML='<b>Недавние результаты:</b><br>'+history.map(x=>'<span class="pill">'+escapeHtml(x)+'</span>').join('');
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function randomNumber(){
+ const a=Number(document.getElementById('min').value),b=Number(document.getElementById('max').value);
+ if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a>b){show('Проверь диапазон','Ошибка');return;}
+ show(String(Math.floor(Math.random()*(b-a+1))+a),'Случайное число');
+}
+function randomItem(){
+ const items=document.getElementById('items').value.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);
+ if(!items.length){show('Добавь варианты в список','Нет вариантов');return;}
+ show(items[Math.floor(Math.random()*items.length)],'Твой вариант');
+}
+function yesNo(){show(Math.random()<.5?'ДА ✓':'НЕТ ✕','Ответ рандомайзера');}
+function rollDice(){const n=Number(document.getElementById('sides').value);show('🎲 '+(Math.floor(Math.random()*n)+1),'Выпало на кубике');}
+function copyResult(){
+ const value=resultEl.textContent;
+ if(value==='Готов?')return;
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(()=>{labelEl.textContent='Скопировано!';}).catch(()=>{labelEl.textContent='Не удалось скопировать';});}
+ else{labelEl.textContent='Копирование недоступно';}
+}
+function clearResult(){history=[];resultEl.textContent='Готов?';labelEl.textContent='Результат';document.getElementById('history').textContent='История результатов появится здесь.';}
+</script>
+</body>
+</html>'''
+path = Path("/mnt/data/kaelispro_randomizer.html")
+path.write_text(html, encoding="utf-8")
+print(path)
